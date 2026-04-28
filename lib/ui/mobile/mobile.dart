@@ -93,7 +93,7 @@ class MobileHomeState extends State<MobileHomePage> implements EventListener, Li
 
   @override
   void onRequest(Channel channel, HttpRequest request) {
-    MobileApp.requestStateKey.currentState!.add(channel, request);
+    MobileApp.requestStateKey.currentState?.add(channel, request);
     PictureInPicture.addData(request.requestUrl);
 
     //监控内存 到达阈值清理
@@ -104,7 +104,7 @@ class MobileHomeState extends State<MobileHomePage> implements EventListener, Li
 
   @override
   void onResponse(ChannelContext channelContext, HttpResponse response) {
-    MobileApp.requestStateKey.currentState!.addResponse(channelContext, response);
+    MobileApp.requestStateKey.currentState?.addResponse(channelContext, response);
   }
 
   @override
@@ -160,6 +160,17 @@ class MobileHomeState extends State<MobileHomePage> implements EventListener, Li
     super.dispose();
   }
 
+  /// 关闭底部导航时回到「请求」页；配置为单例原地修改，无法用 [didUpdateWidget] 比较，故在帧末同步。
+  void _deferSyncTabWhenNoBottomNav() {
+    if (!widget.appConfiguration.bottomNavigation && _selectIndex.value != 0) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && !widget.appConfiguration.bottomNavigation && _selectIndex.value != 0) {
+          _selectIndex.value = 0;
+        }
+      });
+    }
+  }
+
   void toRequestsView(HistoryItem item, HistoryStorage storage) {}
 
   void _openHistoryPage(HistoryItem item) {
@@ -187,6 +198,8 @@ class MobileHomeState extends State<MobileHomePage> implements EventListener, Li
 
   @override
   Widget build(BuildContext context) {
+    _deferSyncTabWhenNoBottomNav();
+
     var navigationView = [
       NavigatorPage(
           navigatorKey: requestPageNavigatorKey,
@@ -206,8 +219,6 @@ class MobileHomeState extends State<MobileHomePage> implements EventListener, Li
           navigatorKey: settingNavigatorKey,
           child: SettingPage(proxyServer: proxyServer, appConfiguration: widget.appConfiguration)),
     ];
-
-    if (!widget.appConfiguration.bottomNavigation) _selectIndex.value = 0;
 
     return PopScope(
         canPop: false,

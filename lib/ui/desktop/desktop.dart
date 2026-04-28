@@ -70,7 +70,7 @@ class _DesktopHomePagePageState extends State<DesktopHomePage> implements EventL
 
   @override
   void onRequest(Channel channel, HttpRequest request) {
-    requestListStateKey.currentState!.add(channel, request);
+    requestListStateKey.currentState?.add(channel, request);
 
     if (request.attributes['quickShare'] == true) {
       _selectIndex.value = 0;
@@ -85,7 +85,7 @@ class _DesktopHomePagePageState extends State<DesktopHomePage> implements EventL
 
   @override
   void onResponse(ChannelContext channelContext, HttpResponse response) {
-    requestListStateKey.currentState!.addResponse(channelContext, response);
+    requestListStateKey.currentState?.addResponse(channelContext, response);
   }
 
   @override

@@ -65,7 +65,17 @@ class RequestSequenceState extends State<RequestSequence> with AutomaticKeepAliv
   @override
   void dispose() {
     KeywordHighlights.removeListener(highlightListener);
+    indexes.clear();
     super.dispose();
+  }
+
+  /// 仅保留当前 [view] 中仍存在的行 Key，避免搜索/过滤后 [indexes] 与列表脱节并长期占用内存。
+  void _pruneIndexKeysOutsideView() {
+    if (indexes.isEmpty) {
+      return;
+    }
+    final inView = view.map((r) => r.requestId).toSet();
+    indexes.removeWhere((id, _) => !inView.contains(id));
   }
 
   ///添加请求
@@ -86,15 +96,16 @@ class RequestSequenceState extends State<RequestSequence> with AutomaticKeepAliv
 
   ///添加响应
   void addResponse(HttpResponse response) {
-    var state = indexes.remove(response.request?.requestId);
-    state?.currentState?.change(response);
+    final requestId = response.request?.requestId;
+    final rowKey = requestId != null ? indexes[requestId] : null;
+    rowKey?.currentState?.change(response);
 
     if (searchModel == null || searchModel!.isEmpty || response.request == null) {
       return;
     }
 
     //搜索视图
-    if (searchModel?.filter(response.request!, response) == true && state == null) {
+    if (searchModel?.filter(response.request!, response) == true && rowKey == null) {
       if (!view.contains(response.request)) {
         view.addFirst(response.request!);
         changeState();
@@ -129,6 +140,7 @@ class RequestSequenceState extends State<RequestSequence> with AutomaticKeepAliv
     } else {
       view = Queue.of(widget.container.where((it) => searchModel.filter(it, it.response)).toList().reversed);
     }
+    _pruneIndexKeysOutsideView();
     changeState();
   }
 
@@ -165,9 +177,8 @@ class RequestSequenceState extends State<RequestSequence> with AutomaticKeepAliv
             itemCount: view.length,
             itemBuilder: (context, index) {
               final requestId = view.elementAt(index).requestId;
-
-              final key = GlobalKey<RequestRowState>();
-              indexes[requestId] = key;
+              // 复用同一 GlobalKey，避免每次 setState 新建 Key 导致行 State 被丢弃、列表严重卡顿
+              final key = indexes.putIfAbsent(requestId, () => GlobalKey<RequestRowState>());
 
               return RequestRow(
                   index: sortDesc ? view.length - index : index,
