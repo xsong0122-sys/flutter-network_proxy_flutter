@@ -89,6 +89,9 @@ class NetworkTabState extends State<NetworkTabController> with SingleTickerProvi
   final GlobalKey<HttpBodyState> responseHttpBodyKey = GlobalKey<HttpBodyState>();
 
   void changeState() {
+    if (!mounted) {
+      return;
+    }
     setState(() {});
   }
 
@@ -114,6 +117,9 @@ class NetworkTabState extends State<NetworkTabController> with SingleTickerProvi
 
   @override
   void dispose() {
+    if (NetworkTabController.currentKey == widget.key) {
+      NetworkTabController.currentKey = null;
+    }
     _tabController.dispose();
     HardwareKeyboard.instance.removeHandler(onKeyEvent);
     super.dispose();
